@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird, Bell, and I</title>
+<meta name="claude:search" content="An interactive picture book of the poem Bird, Bell, and I, made of handmade fabric appliqué pieces. The reader pulls a felt girl's arms to try to fly, races a gingham bird with the F and J keys, shakes her and swings a satin bell, makes her sing, and sews a song on a patchwork quilt. A paper-doll, stop-motion, storybook toy with sound.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root{ --paper:#efe7da; --ink:#3b2a20; --label:#fbf6ea; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);overflow:hidden;
+    font-family:"Patrick Hand","Chalkboard SE","PingFang SC",cursive,sans-serif;}
+  #book{position:relative;margin:14px auto 0;aspect-ratio:16/9;
+    width:min(calc(100vw - 32px), calc((100vh - 84px) * 16 / 9));
+    container-type:inline-size;overflow:hidden;border-radius:6px;
+    box-shadow:0 1px 0 #d6c9b3,0 14px 40px rgba(70,45,20,.22);user-select:none;-webkit-user-select:none}
+  .page{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .7s ease}
+  .page.on{opacity:1;pointer-events:auto}
+  .page:not(.on), .page:not(.on) *{pointer-events:none !important}
+  .bg{position:absolute;inset:0;width:100%;height:100%;display:block;transform-origin:50% 60%}
+  .layer{position:absolute;left:0;width:200%;display:flex;will-change:transform}
+  .layer svg{width:50%;height:100%;display:block}
+  .layer img{width:25%;height:100%;object-fit:cover;display:block;transform:scale(1.07,1.05)}
+  .layer img:nth-child(even){transform:scale(-1.07,1.05)}
+
+  .actor{position:absolute;touch-action:none;will-change:transform;
+    filter:drop-shadow(0 .25cqw .2cqw rgba(60,35,15,.28));transition:opacity .6s}
+  .actor svg{width:100%;height:auto;display:block;overflow:visible}
+  .actor svg.gsvg{width:300%;margin:-66.667% 0 -66.667% -100%;pointer-events:none}
+  .gsvg image{pointer-events:auto}
+  .grab{cursor:grab} .grab:active{cursor:grabbing} .tap{cursor:pointer}
+  .asleep{opacity:.6}
+
+  .st{stroke:rgba(255,255,255,.9);stroke-width:1.7;stroke-dasharray:5 3.5;stroke-linecap:round}
+  .st-dark{stroke:rgba(70,45,30,.55);stroke-width:1.5;stroke-dasharray:4 3;stroke-linecap:round}
+
+  .label{position:absolute;left:50%;top:4.5%;transform:translateX(-50%) rotate(-.6deg);
+    background:var(--label);color:var(--ink);padding:1.1cqw 2.4cqw 1.2cqw;border-radius:.4cqw;
+    font-size:2.55cqw;line-height:1.25;text-align:center;white-space:nowrap;
+    box-shadow:0 .2cqw .4cqw rgba(60,35,15,.25);z-index:20;pointer-events:none}
+  .label::before{content:"";position:absolute;inset:.45cqw;border:.13cqw dashed rgba(120,80,50,.45);border-radius:.3cqw}
+  .label .l2{transition:opacity 1.2s}
+  .hint{position:absolute;right:2.2%;bottom:3.5%;z-index:20;font-size:1.55cqw;color:var(--ink);
+    background:rgba(251,246,234,.92);padding:.4cqw 1.2cqw;border-radius:2cqw;pointer-events:none;
+    box-shadow:0 .15cqw .3cqw rgba(60,35,15,.2)}
+  .pill{position:absolute;z-index:21;font:inherit;font-size:1.55cqw;color:var(--ink);cursor:pointer;
+    background:var(--label);border:.13cqw dashed rgba(120,80,50,.55);padding:.5cqw 1.3cqw;border-radius:2cqw;
+    box-shadow:0 .15cqw .3cqw rgba(60,35,15,.25)}
+  .pill.live{background:#f6d0d6}
+
+  .title{position:absolute;left:50%;top:13%;transform:translateX(-50%) rotate(-1.2deg);
+    background:var(--label);padding:1.6cqw 4cqw 1.8cqw;border-radius:.6cqw;font-size:6.2cqw;white-space:nowrap;
+    box-shadow:0 .3cqw .6cqw rgba(60,35,15,.3);z-index:5}
+  .title::before{content:"";position:absolute;inset:.7cqw;border:.18cqw dashed rgba(120,80,50,.5);border-radius:.4cqw}
+  .start{right:2.2%;bottom:4%;font-size:2.2cqw;padding:.8cqw 3cqw}
+
+  .item{position:absolute;width:4.4%;touch-action:none;will-change:transform;pointer-events:none;
+    filter:drop-shadow(0 .2cqw .15cqw rgba(0,0,0,.3));transition:opacity .8s}
+  .item svg{width:100%;height:auto;display:block;overflow:visible}
+  .bit{position:absolute;width:.7%;aspect-ratio:1;border-radius:40%;pointer-events:none}
+  .speed{position:absolute;height:.35%;border-top:.25cqw dashed rgba(255,255,255,.95);pointer-events:none}
+
+  /* page 2: the two feet keys */
+  .keys{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);display:flex;gap:1.6cqw;z-index:21}
+  .key{font:inherit;font-size:3cqw;width:6.4cqw;height:6.4cqw;border-radius:1cqw;cursor:pointer;color:var(--ink);
+    background:var(--label);border:.16cqw dashed rgba(120,80,50,.6);
+    box-shadow:0 .5cqw 0 #c9b89a,0 .7cqw .8cqw rgba(60,35,15,.25);transition:transform .05s, box-shadow .05s}
+  .key.down{transform:translateY(.45cqw);box-shadow:0 .05cqw 0 #c9b89a,0 .2cqw .3cqw rgba(60,35,15,.25);background:#f6d0d6}
+  .track{position:absolute;left:3%;bottom:6.5%;width:28%;height:.3cqw;border-top:.25cqw dashed rgba(255,255,255,.95);z-index:21}
+  .track i{position:absolute;top:-1.1cqw;width:1.8cqw;height:1.8cqw;border-radius:50%;transform:translateX(-50%)}
+  .track .flagdot{right:-1cqw;top:-1.6cqw;font-size:2cqw;position:absolute}
+  .retry{left:50%;top:40%;transform:translateX(-50%);font-size:2.2cqw;padding:.8cqw 2.6cqw;display:none}
+
+  .seq{position:absolute;left:14%;top:20%;width:72%;height:30%;display:grid;z-index:6;
+    grid-template-columns:minmax(0,1.1fr) repeat(8,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:.5cqw}
+  .cell{overflow:hidden;min-height:0;background:rgba(251,246,234,.82);border:.14cqw dashed rgba(120,80,50,.55);border-radius:.5cqw;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:transform .1s,background .2s;
+    box-shadow:0 .15cqw .3cqw rgba(60,35,15,.2)}
+  .cell:hover{background:#fff}
+  .cell img{width:72%;height:72%;object-fit:contain;opacity:0;transform:scale(.3);transition:all .18s;pointer-events:none}
+  .cell.on img{opacity:1;transform:scale(1)}
+  .cell.hit{transform:scale(1.14)}
+  .rowhead{min-height:0;overflow:visible;display:flex;align-items:center;justify-content:center}
+  .rowhead img{width:85%;height:85%;object-fit:contain;filter:drop-shadow(0 .2cqw .2cqw rgba(0,0,0,.3))}
+  .needle{position:absolute;top:-6%;height:112%;width:.3cqw;pointer-events:none;
+    background:repeating-linear-gradient(#c9504a 0 .6cqw,transparent .6cqw 1cqw)}
+  nav{display:flex;align-items:center;justify-content:center;gap:16px;height:56px}
+  nav button{font:inherit;font-size:22px;width:40px;height:40px;border-radius:50%;cursor:pointer;color:var(--ink);
+    background:var(--label);border:2px dashed #cbb99c}
+  nav button:disabled{opacity:.35;cursor:default}
+  .dots{display:flex;gap:9px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#d4c5ab;cursor:pointer}
+  .dot.on{background:#c9504a}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs">
+  <filter id="fab" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="4" result="edge"/>
+    <feDisplacementMap in="SourceGraphic" in2="edge" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="frayed"/>
+    <feTurbulence type="fractalNoise" baseFrequency="1.3 .35" numOctaves="2" seed="9" result="grain"/>
+    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 .16  0 0 0 0 .1  0 0 0 0 .05  .55 0 0 0 -.22" result="grainA"/>
+    <feComposite in="grainA" in2="frayed" operator="in" result="grainIn"/>
+    <feMerge><feMergeNode in="frayed"/><feMergeNode in="grainIn"/></feMerge>
+  </filter>
+  <filter id="cloth" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".9 .25" numOctaves="3" seed="2" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 .2  0 0 0 0 .13  0 0 0 0 .06  .5 0 0 0 -.2" result="ga"/>
+    <feComposite in="ga" in2="SourceGraphic" operator="in" result="gi"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gi"/></feMerge>
+  </filter>
+  <filter id="toWhite" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
+  <filter id="toBlack" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
+  <mask id="hairOnly" maskUnits="userSpaceOnUse" x="-300" y="-300" width="900" height="900">
+    <image href="assets/cut/girl_torso.png" x="-28.8" y="-38.6" width="354.2" height="474.4" filter="url(#toWhite)"/>
+    <image href="assets/cut/girl_front.png" x="-28.8" y="-38.6" width="354.2" height="474.4" filter="url(#toBlack)"/>
+  </mask>
+  <mask id="hairShape" maskUnits="userSpaceOnUse" x="-300" y="-300" width="900" height="900">
+    <image href="assets/cut/girl_torso.png" x="-28.8" y="-38.6" width="354.2" height="474.4" filter="url(#toWhite)"/>
+  </mask>
+  <clipPath id="hairCut"><path d="M-200 -200 H500 V281.6 L212.3 281.6 Q149.1 305.3 77.9 281.6 L-200 281.6 Z"/></clipPath>
+  <clipPath id="girlBody"><path clip-rule="evenodd" d="M-2000 -2000 H2000 V2000 H-2000 Z M20 120 H68 V282 H20 Z M232 120 H280 V282 H232 Z"/></clipPath>
+  <clipPath id="girlHair"><rect x="20" y="120" width="48" height="162"/><rect x="232" y="120" width="48" height="162"/></clipPath>
+  <linearGradient id="satin" x1="0" x2="1">
+    <stop offset="0" stop-color="#a9781f"/><stop offset=".3" stop-color="#f1cd62"/>
+    <stop offset=".5" stop-color="#fff0b5"/><stop offset=".72" stop-color="#e2b444"/><stop offset="1" stop-color="#9c6d18"/>
+  </linearGradient>
+</defs></svg>
+
+<div id="book"></div>
+<nav>
+  <button id="prev" aria-label="Previous page">‹</button>
+  <div class="dots" id="dots"></div>
+  <button id="next" aria-label="Next page">›</button>
+</nav>
+
+<script>
+/* =====================================================================
+   Bird, Bell, and I — interactive picture book (demo)
+   All drawings and sounds are placeholders. Characters are built from
+   separate parts (hair, arms, legs, wing…) so fabric PNGs made with Qwen
+   can replace them part by part later.
+   ===================================================================== */
+
+/* ---------------- fabric patterns ---------------- */
+const defs = document.getElementById("defs");
+const PAT = [];
+const pat = (id, s, body) => PAT.push(`<pattern id="${id}" width="${s}" height="${s}" patternUnits="userSpaceOnUse">${body}</pattern>`);
+const ging = (id, c, s = 14, bg = "#fff", o = .5) =>
+  pat(id, s, `<rect width="${s}" height="${s}" fill="${bg}"/><rect width="${s}" height="${s/2}" fill="${c}" opacity="${o}"/><rect width="${s/2}" height="${s}" fill="${c}" opacity="${o}"/>`);
+const polka = (id, bg, dot, s = 12, r = 1.6) =>
+  pat(id, s, `<rect width="${s}" height="${s}" fill="${bg}"/><circle cx="${s/4}" cy="${s/4}" r="${r}" fill="${dot}"/><circle cx="${3*s/4}" cy="${3*s/4}" r="${r}" fill="${dot}"/>`);
+const petals = (cx, cy, r, c, mid) => [0,1,2,3,4].map(k => {
+  const a = k * 1.2566 - 1.5708; return `<circle cx="${cx + Math.cos(a)*r}" cy="${cy + Math.sin(a)*r}" r="${r*.75}" fill="${c}"/>`;
+}).join("") + `<circle cx="${cx}" cy="${cy}" r="${r*.6}" fill="${mid}"/>`;
+
+ging("gingBlue", "#7fa7d9");
+ging("gingSky", "#a9c8ea", 44, "#eef5fb", .45);
+ging("gingPink", "#ef8fb0");
+ging("gingRed", "#e0503c", 16);
+ging("gingGreen", "#8cc79a");
+ging("gingLav", "#b6a6e0");
+ging("gingYellow", "#f2c94c", 12);
+polka("polkaRed", "#d8443f", "#fff", 10, 1.4);
+polka("polkaPink", "#f39ab4", "#fff", 10, 1.4);
+polka("polkaBrown", "#5a3d2f", "#a9d6e5", 30, 3.6);
+polka("polkaMint", "#cfe9da", "#fff", 26, 3);
+polka("polkaYellow", "#f6e39c", "#fff", 16, 2);
+pat("floral", 22, `<rect width="22" height="22" fill="#1f2f5c"/>${petals(6,6,2.2,"#e77fa0","#f6e08a")}${petals(16,16,1.8,"#f2f0e6","#e77fa0")}<circle cx="16" cy="5" r="1.3" fill="#6fbf8f"/><circle cx="5" cy="16" r="1.3" fill="#6fbf8f"/>`);
+pat("floralPink", 26, `<rect width="26" height="26" fill="#f7d6e2"/>${petals(7,7,2.6,"#fff","#f1c84b")}${petals(19,19,2.2,"#fff","#f1c84b")}<circle cx="19" cy="6" r="1.5" fill="#8cc79a"/>`);
+pat("daisyWall", 70, `<rect width="70" height="70" fill="#f3c6d6"/><rect width="10" height="70" fill="#f8dde7"/><rect x="11" width="2" height="70" fill="#e9a9c0"/>${petals(40,18,4,"#fff","#f1c84b")}${petals(40,52,4,"#fff","#f1c84b")}<circle cx="34" cy="35" r="2" fill="#8cc79a"/><circle cx="46" cy="35" r="2" fill="#8cc79a"/>`);
+pat("faceStripe", 12, `<rect width="12" height="12" fill="#f4e9b4"/><rect y="10" width="12" height="1.4" fill="#fff" opacity=".85"/>`);
+pat("brain", 40, `<rect width="40" height="40" fill="#f2b6c6"/><path d="M0 12 Q10 2 20 12 T40 12 M0 30 Q10 20 20 30 T40 30" stroke="#f9d6df" stroke-width="3" fill="none"/>`);
+pat("lace", 14, `<rect width="14" height="14" fill="#fffdf8"/><circle cx="7" cy="7" r="3.2" fill="none" stroke="#e6dfd2" stroke-width="1"/><circle cx="0" cy="0" r="1.4" fill="#ece5d8"/><circle cx="14" cy="14" r="1.4" fill="#ece5d8"/>`);
+pat("cordGreen", 9, `<rect width="9" height="9" fill="#86b872"/><rect width="3" height="9" fill="#74a660"/>`);
+pat("cordBrown", 9, `<rect width="9" height="9" fill="#9b7656"/><rect width="3" height="9" fill="#876447"/>`);
+pat("navyNight", 40, `<rect width="40" height="40" fill="#283259"/><rect width="40" height="20" fill="#2c375f"/>`);
+pat("stripeYellow", 30, `<rect width="30" height="30" fill="#f2e2a0"/><rect width="30" height="4" fill="#f8edc4"/>`);
+pat("checkFlag", 20, `<rect width="20" height="20" fill="#fff"/><rect width="10" height="10" fill="#d8443f"/><rect x="10" y="10" width="10" height="10" fill="#d8443f"/>`);
+defs.insertAdjacentHTML("beforeend", PAT.join(""));
+
+/* ---------------- helpers ---------------- */
+const book = document.getElementById("book");
+const W = 1600, H = 900;
+let S = 1;
+const mk = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const place = (e, l, t, w) => { e.style.left = l + "%"; e.style.top = t + "%"; e.style.width = w + "%"; };
+const tf = (g, s) => g.setAttribute("transform", s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const now = () => performance.now() / 1000;
+function toLogical(ev){ const r = book.getBoundingClientRect(); return {x:(ev.clientX - r.left) / r.width * W, y:(ev.clientY - r.top) / r.height * H}; }
+function svgPt(svg, cx, cy){ const p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+function svgToLogical(svg, x, y){ const p = svg.createSVGPoint(); p.x = x; p.y = y; const s = p.matrixTransform(svg.getScreenCTM()); const r = book.getBoundingClientRect(); return {x:(s.x - r.left) / r.width * W, y:(s.y - r.top) / r.height * H}; }
+const bgImg = name => `<svg class="bg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><image href="assets/bg/${name}.jpg" x="-24" y="-14" width="${W+48}" height="${H+28}" preserveAspectRatio="xMidYMid slice"/></svg>`;
+const bgSVG = inner => `<svg class="bg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g filter="url(#cloth)">${inner}</g></svg>`;
+
+/* ---------------- characters (placeholders) ---------------- */
+const BTN_EYE = `<circle r="25" fill="#fffdf6" stroke="#2a2a2a" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <circle cx="3" cy="2" r="14" fill="#1b1b1b"/>
+  <g fill="#4d4d4d"><circle cx="-1" cy="-2" r="1.8"/><circle cx="7" cy="-2" r="1.8"/><circle cx="-1" cy="6" r="1.8"/><circle cx="7" cy="6" r="1.8"/></g>
+  <path d="M-1 -2 L7 6 M7 -2 L-1 6" stroke="#cfcfcf" stroke-width=".9"/>
+  <path d="M-21 15 l-7 6 M-13 22 l-4 8 M-3 25 l-1 9" stroke="#222" stroke-width="2.2" stroke-linecap="round"/>`;
+
+// where the joints sit in the 300x430 girl space (fit to the fabric images)
+// joints in the 300x430 girl space (fit to the fabric images)
+const G = {shL:[84,216], shR:[216,216], hipL:[130,350], hipR:[170,350], mouth:[147,167], eyeL:[106,130], eyeR:[189,130], hairTop:120};
+// the svg draws a much larger area than the girl box, so stretched arms and hands are never cut off
+function girlSVG(){ return `
+<svg class="gsvg" viewBox="-300 -200 900 830">
+  <g class="g-hair">
+    <image href="assets/cut/girl_hairback4.png" x="36" y="8" width="226" height="276" preserveAspectRatio="none" mask="url(#hairShape)"/>
+    <image href="assets/cut/girl_torso.png" x="-28.8" y="-38.6" width="354.2" height="474.4" mask="url(#hairOnly)"/>
+  </g>
+  <g class="g-legL"><image href="assets/cut/girl_leg.png" x="${G.hipL[0]-15}" y="${G.hipL[1]-8}" width="30" height="90"/></g>
+  <g class="g-legR"><g transform="translate(300 0) scale(-1 1)"><image href="assets/cut/girl_leg.png" x="${300-G.hipR[0]-15}" y="${G.hipR[1]-8}" width="30" height="90"/></g></g>
+  <image href="assets/cut/girl_front.png" x="-28.8" y="-38.6" width="354.2" height="474.4"/>
+  <g class="g-armL"><image href="assets/cut/girl_arm.png" x="${G.shL[0]-104}" y="${G.shL[1]-19}" width="110" height="39"/></g>
+  <g class="g-armR"><g transform="translate(300 0) scale(-1 1)"><image href="assets/cut/girl_arm.png" x="${300-G.shR[0]-104}" y="${G.shR[1]-19}" width="110" height="39"/></g></g>
+  <g class="g-eyes" opacity="0">
+    <ellipse cx="${G.eyeL[0]}" cy="${G.eyeL[1]}" rx="15" ry="12" fill="#f6eab0"/><path d="M${G.eyeL[0]-12} ${G.eyeL[1]} q12 7 24 0" stroke="#5a3a28" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="${G.eyeR[0]}" cy="${G.eyeR[1]}" rx="15" ry="12" fill="#f6eab0"/><path d="M${G.eyeR[0]-12} ${G.eyeR[1]} q12 7 24 0" stroke="#5a3a28" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </g>
+  <ellipse class="g-mouth" cx="${G.mouth[0]}" cy="${G.mouth[1]}" rx="0" ry="0" fill="#8a3f45"/>
+</svg>`; }
+
+function makeGirl(parent, {l, t, w, cls = ""}){
+  const e = mk(`<div class="actor ${cls}">${girlSVG()}</div>`); place(e, l, t, w); parent.appendChild(e);
+  const svg = e.querySelector("svg"), q = s => svg.querySelector(s);
+  const o = {el:e, svg, hair:q(".g-hair"), armL:q(".g-armL"), armR:q(".g-armR"), legL:q(".g-legL"), legR:q(".g-legR"),
+    eyes:q(".g-eyes"), mouth:q(".g-mouth"), nextBlink: rnd(1, 4), blinkT: 0, sleep:false,
+    arms(a, b = a, st = 1, st2 = st){
+      const [lx, ly] = G.shL, [rx, ry] = G.shR; tf(this.armL, `rotate(${a} ${lx} ${ly}) translate(${lx} ${ly}) scale(${st} 1) translate(${-lx} ${-ly})`);
+      tf(this.armR, `rotate(${-b} ${rx} ${ry}) translate(${rx} ${ry}) scale(${st2} 1) translate(${-rx} ${-ry})`); },
+    legs(a, b = a){ tf(this.legL, `rotate(${a} ${G.hipL[0]} ${G.hipL[1]})`); tf(this.legR, `rotate(${-b} ${G.hipR[0]} ${G.hipR[1]})`); },
+    hairTilt(a){ tf(this.hair, `rotate(${clamp(a * .45, -16, 16)} 150 60)`); },
+    mouthOpen(v){ this.mouth.setAttribute("rx", v > .05 ? 3 + v * 6 : 0); this.mouth.setAttribute("ry", v > .05 ? 3 + v * 10 : 0); },
+    blink(t){ if (t > this.nextBlink){ this.blinkT = .14; this.nextBlink = t + rnd(2, 5); }
+      if (this.blinkT > 0) this.blinkT -= 1/60;
+      const s = this.sleep || this.blinkT > 0 ? .12 : 1;
+      this.eyes.setAttribute("opacity", s < 1 ? 1 : 0); }
+  };
+  o.arms(-65); return o;
+}
+
+function makeBird(parent, {l, t, w, cls = ""}){
+  const e = mk(`<div class="actor ${cls}"><svg viewBox="0 0 200 150">
+    <image href="assets/cut/bird_body.png" x="16" y="-4" width="170" height="155"/>
+    <g class="b-wing"><image href="assets/cut/bird_wing.png" x="38" y="56" width="92" height="56"/></g>
+    <g class="b-eye"></g>
+  </svg></div>`);
+  place(e, l, t, w); parent.appendChild(e);
+  return {el:e, svg:e.querySelector("svg"), wing:e.querySelector(".b-wing"), eye:e.querySelector(".b-eye"),
+    flap(a){ tf(this.wing, `rotate(${a} 124 80)`); },
+    sleepy(on){ }};
+}
+
+/* a bell hanging from the top of the page; it can be grabbed and swung */
+function makeBell(parent, {l, t, w, cls = "grab"}, onRing){
+  const e = mk(`<div class="actor ${cls}"><svg viewBox="0 0 160 210">
+    <rect x="77" y="-1400" width="6" height="1440" fill="url(#polkaRed)"/>
+    <image href="assets/cut/bell.png" x="12" y="14" width="136" height="170"/>
+    <g class="clapper"></g>
+  </svg></div>`);
+  place(e, l, t, w); parent.appendChild(e);
+  const o = {el:e, svg:e.querySelector("svg"), clapper:e.querySelector(".clapper"), ang:0, vel:0, pvel:0, drag:false, target:0, lastRing:0,
+    hit(v = 55){ this.vel += v * (Math.random() < .5 ? -1 : 1); },
+    aim(ev){
+      const r = book.getBoundingClientRect();
+      const px = r.left + e.offsetLeft + e.offsetWidth / 2, py = r.top;
+      this.target = clamp(Math.atan2(-(ev.clientX - px), ev.clientY - py) * 180 / Math.PI, -55, 55);
+    },
+    step(dt){
+      if (this.drag) this.vel += ((this.target - this.ang) * 140 - this.vel * 14) * dt;
+      else this.vel += (-14 * this.ang - 2.2 * this.vel) * dt;
+      this.ang += this.vel * dt;
+      // the clapper strikes when the swing turns around
+      if (Math.sign(this.vel) !== Math.sign(this.pvel) && Math.abs(this.ang) > 7 && now() - this.lastRing > .12){
+        this.lastRing = now(); onRing && onRing(Math.abs(this.ang) * 3);
+      }
+      this.pvel = this.vel;
+      e.style.transformOrigin = `50% ${-e.offsetTop}px`;
+      e.style.transform = `rotate(${this.ang}deg)`;
+      tf(this.clapper, `rotate(${clamp(this.vel * .12, -30, 30)} 80 172)`);
+    }
+  };
+  if (cls.includes("grab")){
+    e.addEventListener("pointerdown", ev => { initAudio(); e.setPointerCapture(ev.pointerId); o.drag = true; o.aim(ev); });
+    e.addEventListener("pointermove", ev => { if (o.drag) o.aim(ev); });
+    const up = () => o.drag = false; e.addEventListener("pointerup", up); e.addEventListener("pointercancel", up);
+  }
+  return o;
+}
+
+/* cute things (no bugs) */
+const ITEMS = Object.fromEntries(["star","heart","bow","flower","note","cloud","cherry","sparkle"].map(k =>
+  [k, () => `<image href="assets/cut/item_${k}.png" x="0" y="0" width="60" height="60" preserveAspectRatio="xMidYMid meet"/>`]));
+const ITEM_KEYS = Object.keys(ITEMS);
+function makeItem(parent, svgInner){
+  const e = mk(`<div class="item"><svg viewBox="0 0 60 60">${svgInner}</svg></div>`); parent.appendChild(e); return e;
+}
+
+/* ---------------- sound (synthesized placeholders) ---------------- */
+const A = {ctx:null};
+function initAudio(){
+  if (A.ctx){ if (A.ctx.state === "suspended") A.ctx.resume(); return; }
+  const c = A.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = c.createDynamicsCompressor(); comp.connect(c.destination);
+  A.out = c.createGain(); A.out.gain.value = .85; A.out.connect(comp);
+  const len = c.sampleRate * 1.8, ir = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++){ const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/len, 3); }
+  const conv = c.createConvolver(); conv.buffer = ir; const wet = c.createGain(); wet.gain.value = .22;
+  A.out.connect(conv); conv.connect(wet); wet.connect(comp);
+  A.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+  const nd = A.noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2 - 1;
+  A.wind = loopNoise("bandpass", 500, .7);
+  A.rustle = loopNoise("bandpass", 3200, .8);
+}
+function loopNoise(type, f, q){
+  const c = A.ctx, src = c.createBufferSource(); src.buffer = A.noise; src.loop = true;
+  const flt = c.createBiquadFilter(); flt.type = type; flt.frequency.value = f; flt.Q.value = q;
+  const g = c.createGain(); g.gain.value = 0; src.connect(flt); flt.connect(g); g.connect(A.out); src.start();
+  return {g, flt};
+}
+function setLoop(n, gain, f){ if (!A.ctx) return; const t = A.ctx.currentTime; A[n].g.gain.setTargetAtTime(gain, t, .06); if (f) A[n].flt.frequency.setTargetAtTime(f, t, .08); }
+function silence(){ if (A.ctx){ setLoop("wind", 0); setLoop("rustle", 0); } }
+function osc({f, f2, type = "sine", t = 0, dur = .3, gain = .3, attack = .004}){
+  if (!A.ctx) return; const c = A.ctx, o = c.createOscillator(), g = c.createGain(), s = c.currentTime + t + .01;
+  o.type = type; o.frequency.setValueAtTime(f, s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + dur*.8);
+  g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(gain, s + attack); g.gain.exponentialRampToValueAtTime(.0001, s + dur);
+  o.connect(g); g.connect(A.out); o.start(s); o.stop(s + dur + .05);
+}
+function burst({f = 1000, q = 1, type = "bandpass", t = 0, dur = .05, gain = .3}){
+  if (!A.ctx) return; const c = A.ctx, s = c.currentTime + t + .01, src = c.createBufferSource(); src.buffer = A.noise;
+  const flt = c.createBiquadFilter(); flt.type = type; flt.frequency.value = f; flt.Q.value = q;
+  const g = c.createGain(); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(gain, s + Math.min(.02, dur/3)); g.gain.exponentialRampToValueAtTime(.0001, s + dur);
+  src.connect(flt); flt.connect(g); g.connect(A.out); src.start(s, Math.random()); src.stop(s + dur + .02);
+}
+
+/* a little girl's "la" — formant synthesis; swap for a real recording later */
+function la(f, t, dur, gain = .5){
+  if (!A.ctx) return; const c = A.ctx, s = c.currentTime + t + .01;
+  const src = c.createOscillator(); src.type = "sawtooth";
+  src.frequency.setValueAtTime(f * .96, s); src.frequency.exponentialRampToValueAtTime(f, s + .07);
+  const lfo = c.createOscillator(); lfo.frequency.value = 5.4; const lg = c.createGain();
+  lg.gain.setValueAtTime(0, s); lg.gain.linearRampToValueAtTime(f * .014, s + dur * .7); lfo.connect(lg); lg.connect(src.frequency);
+  const env = c.createGain(); env.gain.setValueAtTime(0, s); env.gain.linearRampToValueAtTime(gain, s + .06);
+  env.gain.setValueAtTime(gain, s + Math.max(.07, dur - .09)); env.gain.linearRampToValueAtTime(0, s + dur);
+  src.connect(env);
+  const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 4200; lp.connect(A.out);
+  // "l" → "a": the formants glide from closed to open
+  [[420, 1000, 1, 8], [1300, 1600, .5, 10], [2900, 3200, .22, 14]].forEach(([from, to, amp, q]) => {
+    const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = q;
+    bp.frequency.setValueAtTime(from, s); bp.frequency.setTargetAtTime(to, s + .025, .03);
+    const g = c.createGain(); g.gain.value = amp * 3.2; env.connect(bp); bp.connect(g); g.connect(lp);
+  });
+  src.start(s); lfo.start(s); src.stop(s + dur + .05); lfo.stop(s + dur + .05);
+}
+const BASE = 392; // G4
+const MELODIES = [
+  [[7,.32],[4,.32],[7,.32],[4,.32],[9,.4],[7,.32],[4,.6]],
+  [[0,.28],[4,.28],[7,.28],[12,.5],[9,.28],[7,.6]],
+  [[4,.3],[4,.3],[7,.3],[9,.3],[7,.3],[4,.3],[2,.3],[0,.6]],
+  [[7,.3],[9,.3],[7,.3],[4,.3],[2,.45],[4,.3],[0,.7]],
+  [[12,.3],[9,.3],[7,.3],[9,.3],[7,.3],[4,.6]],
+];
+function singPhrase(){
+  const m = pick(MELODIES); let t = 0; const sylls = []; const t0 = A.ctx ? A.ctx.currentTime : 0;
+  for (const [semi, d] of m){ la(BASE * 2 ** (semi / 12), t, d * .92); sylls.push([t0 + t, t0 + t + d * .92]); t += d; }
+  return {dur:t, sylls};
+}
+const SFX = {
+  bell(t = 0, mul = 1, g = 1){ const b = 784 * mul; [[.5,.10,2.4],[1,.26,2.8],[1.183,.08,1.6],[1.506,.09,1.4],[2,.07,1.1],[2.514,.05,.8],[3.011,.03,.6]].forEach(([m,gg,d]) => osc({f:b*m, t, dur:d, gain:gg*g, attack:.002})); },
+  chirp(t = 0){
+    if (!A.ctx) return; const n = 2 + Math.floor(Math.random()*3);
+    for (let i = 0; i < n; i++){
+      const c = A.ctx, s = c.currentTime + t + .01 + i * rnd(.09, .13), o = c.createOscillator(), g = c.createGain(), b = rnd(3000, 3900);
+      o.frequency.setValueAtTime(b, s); o.frequency.exponentialRampToValueAtTime(b * 1.6, s + .03); o.frequency.exponentialRampToValueAtTime(b * .85, s + .07);
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.13, s + .008); g.gain.exponentialRampToValueAtTime(.0001, s + .08);
+      o.connect(g); g.connect(A.out); o.start(s); o.stop(s + .1);
+    }
+  },
+  thud(){ osc({f:110, f2:45, dur:.2, gain:.55}); burst({f:260, type:"lowpass", dur:.09, gain:.45}); },
+  whoosh(v = 1){ burst({f:700, q:.6, dur:.28, gain:.22 * v}); },
+  clack(){ burst({f:1700, q:6, dur:.035, gain:.5}); osc({f:820, dur:.04, gain:.06}); },
+  step(v){ burst({f:380, type:"lowpass", dur:.07, gain:.3*v}); osc({f:78, f2:50, dur:.08, gain:.22*v}); },
+  stumble(){ burst({f:300, type:"lowpass", dur:.18, gain:.5}); osc({f:180, f2:90, dur:.15, gain:.15}); },
+  flutter(){ for (let i = 0; i < 7; i++) burst({f:1900, q:1.2, t:i*.035, dur:.025, gain:.13}); },
+  yay(){ [0,4,7,12].forEach((s, i) => la(BASE * 2 ** (s/12), i * .12, .22, .4)); },
+};
+
+/* ---------------- felt bits ---------------- */
+const bits = [];
+function puff(page, x, y, colors, n = 10, up = 1, g = 600){
+  for (let i = 0; i < n; i++){
+    const e = mk(`<div class="bit"></div>`); e.style.background = colors[i % colors.length]; page.appendChild(e);
+    bits.push({e, x, y, vx:rnd(-220, 220), vy:rnd(-260, -60) * up, g, life:0, max:rnd(.6, 1.2), r:rnd(0, 360)});
+  }
+}
+function stepBits(dt){
+  for (let i = bits.length - 1; i >= 0; i--){
+    const b = bits[i]; b.life += dt; b.vy += b.g*dt; b.x += b.vx*dt; b.y += b.vy*dt; b.vx *= .98;
+    b.e.style.left = (b.x / W * 100) + "%"; b.e.style.top = (b.y / H * 100) + "%";
+    b.e.style.opacity = 1 - b.life / b.max; b.e.style.transform = `rotate(${b.r + b.life*300}deg)`;
+    if (b.life > b.max){ b.e.remove(); bits.splice(i, 1); }
+  }
+}
+
+const collected = [];   // cute things she sang out on page 4
+
+/* =====================================================================
+   PAGES
+   ===================================================================== */
+const pages = [];
+function addPage(def){ const e = mk(`<section class="page"></section>`); book.appendChild(e); def.el = e; def.build(e); pages.push(def); }
+const label = lines => `<div class="label">${lines.join("<br>")}</div>`;
+
+/* ---------- cover: everyone answers when you touch them ---------- */
+addPage({
+  build(p){
+    p.innerHTML = bgImg("bg_cover")
+      + `<div class="title">Bird, Bell, and I</div><button class="pill start">Open ›</button>`
+      + `<div class="hint" style="left:2.2%;right:auto">Touch them</div>`;
+    this.bird = makeBird(p, {l:22, t:68, w:12, cls:"tap"});
+    this.girl = makeGirl(p, {l:42.5, t:47, w:15, cls:"tap"});
+    this.bell = makeBell(p, {l:68, t:42, w:9, cls:"tap"});
+    this.hop = 0; this.sway = 0;
+    const once = (el, fn) => { let last = 0; const go = () => { if (now() - last > .6){ last = now(); initAudio(); fn(); } }; el.addEventListener("pointerenter", go); el.addEventListener("pointerdown", go); };
+    once(this.bird.el, () => { SFX.chirp(); this.hop = 1; });
+    once(this.girl.el, () => { [7, 4].forEach((s, i) => la(BASE * 2 ** (s/12), i * .26, .24)); this.sway = 1; });
+    once(this.bell.el, () => { SFX.bell(); this.bell.hit(60); });
+    p.querySelector(".start").onclick = () => { initAudio(); go(1); };
+  },
+  update(dt, t){
+    this.hop = Math.max(0, this.hop - dt * 1.6); this.sway = Math.max(0, this.sway - dt * 1.2);
+    this.bird.el.style.transform = `translateY(${-Math.sin(this.hop * Math.PI) * 60 * S}px)`;
+    this.bird.flap(this.hop > 0 ? Math.sin(t * 30) * 35 : 0);
+    this.girl.el.style.transformOrigin = "50% 100%";
+    this.girl.el.style.transform = `rotate(${Math.sin(t * 9) * 7 * this.sway}deg)`;
+    this.girl.mouthOpen(this.sway > .3 ? .4 : 0);
+    this.girl.arms(-65 + this.sway * 40);
+    this.girl.blink(t);
+    this.bell.step(dt);
+  }
+});
+
+/* ---------- 1 · spread my arms wide — can't fly ---------- */
+addPage({
+  build(p){
+    const clouds = [[180,140,1],[620,90,.8],[1050,170,1.15],[1380,110,.9]].map(([x,y,s]) =>
+      `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#fab)"><g class="st-dark" fill="url(#lace)"><circle cx="0" cy="30" r="34"/><circle cx="44" cy="10" r="42"/><circle cx="92" cy="28" r="34"/><rect x="-20" y="26" width="130" height="38" rx="19"/></g></g>`).join("");
+    p.innerHTML = bgImg("bg_sky")
+      + label(["Even if I spread my arms wide,", "I can't fly through the sky,"])
+      + `<div class="hint">Grab her hand, pull it out long · flap up and down hard</div>`;
+    this.girl = makeGirl(p, {l:40.5, t:35.2, w:19, cls:"grab"});
+    this.bird = makeBird(p, {l:0, t:0, w:10.5, cls:"tap"});
+    this.bird.el.style.left = "0"; this.bird.el.style.top = "0";
+    const g = this.girl;
+    g.el.addEventListener("pointerdown", e => { initAudio(); g.el.setPointerCapture(e.pointerId); this.held = true; this.aim(e); });
+    g.el.addEventListener("pointermove", e => { if (this.held) this.aim(e); });
+    const up = () => { this.held = false; };
+    g.el.addEventListener("pointerup", up); g.el.addEventListener("pointercancel", up);
+    this.bird.el.addEventListener("pointerenter", () => { if (now() - (this.lastChirp || 0) > .5){ this.lastChirp = now(); initAudio(); SFX.chirp(); this.startle = 1; } });
+    this.bird.el.addEventListener("pointerdown", () => { initAudio(); SFX.chirp(); this.startle = 1; });
+  },
+  aim(e){
+    const s = svgPt(this.girl.svg, e.clientX, e.clientY);
+    const left = s.x < 150, px = left ? G.shL[0] : G.shR[0], vx = s.x - px, vy = s.y - G.shL[1];
+    const a = left ? Math.atan2(-vy, -vx) : Math.atan2(-vy, vx);
+    this.target = clamp(a * 180 / Math.PI, -80, 70);
+    this.reach = clamp(Math.hypot(vx, vy) / 100, 1, 3.2);   // pull further → longer arms
+  },
+  enter(){ Object.assign(this, {held:false, target:-65, reach:1, arm:-65, armV:0, st:1, lift:0, liftV:0, flaps:0, tired:0, wasDown:false, tries:0, teaseT:0, startle:0, bx:-200, by:200, peak:0}); },
+  update(dt, t){
+    const g = this.girl;
+    const tgt = this.held ? this.target : -65;
+    this.armV += ((tgt - this.arm) * (this.held ? 420 : 120) - this.armV * (this.held ? 30 : 9)) * dt;
+    this.arm += this.armV * dt;
+    this.st += ((this.held ? this.reach : 1) - this.st) * Math.min(1, dt * (this.held ? 14 : 5));
+    const spread = clamp((this.arm + 65) / 100, 0, 1);
+    const shake = this.held && this.st > 2.2 ? Math.sin(t * 50) * 2.5 : 0;
+    g.arms(this.arm + shake, this.arm - shake, this.st);
+
+    // flapping: every strong downstroke pushes her up a little; gravity always wins
+    const down = this.held && this.armV < -160;
+    if (down){
+      this.liftV += (-this.armV) * 5 * dt * (.6 + this.st * .25) * Math.max(0, 1 - this.tired);
+      if (!this.wasDown){ this.tired += .14; SFX.whoosh(clamp(-this.armV / 600, .3, 1.2));
+        if (this.st > 1.6){ const h = svgToLogical(g.svg, Math.random() < .5 ? G.shL[0] - 95 : G.shR[0] + 95, G.shL[1]); puff(this.el, h.x, h.y, ["#fbf6ea","#e77fa0","#1f2f5c"], 4, .5, 200); } }
+    }
+    this.wasDown = down;
+    this.liftV -= 1400 * dt;
+    this.lift += this.liftV * dt;
+    if (this.lift <= 0) this.tired = Math.max(0, this.tired - dt * 2);
+    if (this.lift > 130){ this.lift = 130; this.liftV = Math.min(this.liftV, 0); }
+    if (this.lift > this.peak) this.peak = this.lift;
+    if (this.lift <= 0){
+      if (this.liftV < -220){
+        SFX.thud(); const f = svgToLogical(g.svg, 150, 425); puff(this.el, f.x, f.y, ["#86b872","#5b3a29","#f4e9b4"], 12);
+        if (this.peak > 30 && ++this.tries === 3) this.teaseT = 4.5;
+      }
+      this.lift = 0; this.liftV = 0; this.peak = 0;
+    }
+    g.legs(this.lift > 2 ? Math.sin(t * 14) * 10 : 0);
+    g.el.style.transform = `translateY(${-this.lift * S}px)`;
+    g.hairTilt(this.lift > 2 ? Math.sin(t * 8) * 4 : 0);
+    g.mouthOpen(0);
+    g.blink(t);
+
+    // the bird: free in the sky. Touch it and it sings; after 3 tries it circles her head
+    this.startle = Math.max(0, this.startle - dt * 1.4);
+    let x, y;
+    if (this.teaseT > 0){
+      this.teaseT -= dt;
+      const c = svgToLogical(g.svg, 150, 40), a = t * 3.2;
+      x = c.x + Math.cos(a) * 190 - 84; y = c.y - 90 + Math.sin(a) * 50;
+      if (Math.random() < dt * 1.5) SFX.chirp();
+    } else {
+      x = 120 + 1220 * (.5 + .5 * Math.sin(t * .23)); y = 220 + Math.sin(t * .9) * 90 + Math.sin(t * .37) * 40;
+    }
+    y -= Math.sin(this.startle * Math.PI) * 120;
+    const dx = x - this.bx; this.bx += dx * Math.min(1, dt * 3); this.by += (y - this.by) * Math.min(1, dt * 3);
+    const face = dx < -0.5 ? -1 : 1;
+    this.bird.el.style.transform = `translate(${this.bx * S}px, ${this.by * S}px)`;
+    this.bird.svg.style.transform = `scaleX(${face}) rotate(${clamp(-dx * .05, -12, 12)}deg)`;
+    this.bird.flap(Math.sin(t * (13 + this.startle * 20)) * 34);
+  },
+  exit(){ silence(); }
+});
+
+/* ---------- 2 · a race: the bird can't run as fast as I ---------- */
+const FINISH = 6000, BIRD_SPEED = 260, MAX_SPEED = 950;
+addPage({
+  build(p){
+    const hills = `<g filter="url(#fab)">
+      <ellipse class="st" cx="200" cy="420" rx="320" ry="190" fill="url(#gingGreen)"/>
+      <ellipse class="st" cx="640" cy="440" rx="300" ry="150" fill="url(#floralPink)"/>
+      <ellipse class="st" cx="1040" cy="400" rx="340" ry="200" fill="url(#polkaYellow)"/>
+      <ellipse class="st" cx="1420" cy="430" rx="300" ry="170" fill="url(#gingLav)"/>
+      <ellipse class="st" cx="1800" cy="420" rx="320" ry="190" fill="url(#gingGreen)"/></g>`;
+    const ground = `<rect width="${W}" height="200" fill="url(#cordGreen)"/><path d="M0 4 H${W}" stroke="#fff" stroke-width="3" stroke-dasharray="10 7"/>`
+      + Array.from({length:12}, (_, i) => `<g transform="translate(${i*133 + 40} ${60 + (i%3)*40})">${petals(0,0,7,["#fff","#f6d0d6","#f1c84b"][i%3],"#e88a3a")}</g>`).join("");
+    p.innerHTML = bgImg("bg_run")
+      + `<div class="layer ground" style="top:0;height:100%;width:400%"><img src="assets/bg/bg_run.jpg"><img src="assets/bg/bg_run.jpg"><img src="assets/bg/bg_run.jpg"><img src="assets/bg/bg_run.jpg"></div>`
+      + label(["but still the little bird who flies", "can't run on the ground as fast as I."])
+      + `<div class="keys"><button class="key" data-s="L">F</button><button class="key" data-s="R">J</button></div>`
+      + `<div class="track"><i class="tb" style="background:#7fa7d9"></i><i class="tg" style="background:#5b3a29"></i><span class="flagdot">🏁</span></div>`
+      + `<div class="hint">Left foot F, right foot J · take turns, faster is faster</div>`
+      + `<button class="pill retry">Run again</button>`;
+    this.flag = mk(`<div class="actor" style="width:6%;left:0;top:0"><svg viewBox="0 0 100 300"><rect x="10" y="0" width="7" height="300" fill="#9b7656"/><g filter="url(#fab)"><path class="st-dark" d="M17 6 L95 24 L17 60 Z" fill="url(#checkFlag)"/></g></svg></div>`);
+    p.appendChild(this.flag);
+    this.speedLines = [0,1,2,3,4].map(() => { const e = mk(`<div class="speed"></div>`); p.appendChild(e); return e; });
+    this.bird = makeBird(p, {l:0, t:0, w:9});
+    this.bird.el.style.left = "0"; this.bird.el.style.top = "0";
+    this.girl = makeGirl(p, {l:46, t:40, w:17});
+    this.hillsEl = p.querySelector(".hills"); this.groundEl = p.querySelector(".ground");
+    this.keyEls = {L:p.querySelector('[data-s="L"]'), R:p.querySelector('[data-s="R"]')};
+    for (const s of ["L","R"]) this.keyEls[s].addEventListener("pointerdown", e => { e.preventDefault(); initAudio(); this.stepFoot(s); });
+    this.tb = p.querySelector(".tb"); this.tg = p.querySelector(".tg");
+    this.retry = p.querySelector(".retry"); this.retry.onclick = () => this.enter();
+  },
+  key(e, down){
+    const s = e.code === "KeyF" ? "L" : e.code === "KeyJ" ? "R" : null; if (!s) return;
+    e.preventDefault(); if (down){ initAudio(); this.stepFoot(s); }
+  },
+  stepFoot(s){
+    const k = this.keyEls[s]; k.classList.add("down"); setTimeout(() => k.classList.remove("down"), 90);
+    if (this.done) return;
+    this.started = true;
+    if (s === this.lastFoot){         // same foot twice: she trips
+      this.speed *= .45; this.trip = 1; SFX.stumble();
+      const f = svgToLogical(this.girl.svg, 150, 425); puff(this.el, f.x, f.y, ["#86b872","#5b3a29"], 8);
+    } else {
+      this.speed = Math.min(MAX_SPEED, this.speed + 125); this.foot = s === "L" ? 1 : -1; SFX.step(.45 + this.speed / MAX_SPEED * .5);
+    }
+    this.lastFoot = s;
+  },
+  enter(){ Object.assign(this, {started:false, done:null, speed:0, dist:0, birdD:0, foot:0, leg:0, lastFoot:null, trip:0, jump:0, jumpV:0, cheer:0}); this.retry.style.display = "none"; },
+  update(dt, t){
+    const g = this.girl;
+    this.speed -= this.speed * 1.25 * dt;
+    if (this.speed < 4) this.speed = 0;
+    if (!this.done){ this.dist += this.speed * dt; if (this.started) this.birdD += BIRD_SPEED * dt; }
+    if (!this.done && this.dist >= FINISH){ this.done = "girl"; SFX.yay(); this.jumpV = 700; this.retry.style.display = "block";
+      const c = svgToLogical(g.svg, 150, 200); puff(this.el, c.x, c.y, ["#e77fa0","#f1c84b","#7fa7d9","#8cc79a","#fff"], 40, 2.2); }
+    if (!this.done && this.birdD >= FINISH){ this.done = "bird"; SFX.chirp(); SFX.chirp(.25); this.retry.style.display = "block"; }
+
+    const sp = this.speed / MAX_SPEED;
+    this.leg += (this.foot * Math.min(1, sp * 4) - this.leg) * Math.min(1, dt * 18);
+    this.trip = Math.max(0, this.trip - dt * 2.5);
+    g.legs(this.leg * 34, this.leg * 34);
+    g.arms(-45 + this.leg * 32, -45 - this.leg * 32);
+    g.hairTilt(sp * 34 + Math.sin(t * 18) * 6 * Math.min(1, sp * 3));
+    this.jumpV -= 2200 * dt; this.jump = Math.max(0, this.jump + this.jumpV * dt);
+    if (this.done === "girl" && this.jump === 0 && Math.random() < dt * 1.5) this.jumpV = 600;
+    g.el.style.transformOrigin = "50% 100%";
+    g.el.style.transform = `translateY(${-(this.jump + Math.abs(this.leg) * 8 * sp) * S}px) rotate(${sp * 9 + this.trip * 18}deg)`;
+    g.mouthOpen(this.done === "girl" ? .6 : sp > .6 ? (sp - .5) : 0);
+    g.blink(t);
+    setLoop("wind", sp * .15, 400 + sp * 800);
+
+    this.groundEl.style.transform = `translateX(${-(this.dist * .6 % (2 * W)) / (4 * W) * 100}%)`;
+    
+    const gx = 736 + 120;   // where she stands on screen
+    this.flag.style.transform = `translate(${(gx + FINISH - this.dist + 150) * S}px, ${480 * S}px)`;
+    this.speedLines.forEach((e, i) => {
+      const y = 50 + i * 5.5, len = 8 + (i % 3) * 4;
+      e.style.top = y + "%"; e.style.width = len + "%";
+      e.style.left = (44 - len - ((t * 90 + i * 37) % 10)) + "%";
+      e.style.opacity = clamp((sp - .3) * 2, 0, 1) * (.6 + .4 * Math.sin(t * 20 + i));
+    });
+
+    // the bird hops along at its own pace
+    const hop = Math.abs(Math.sin(t * 7.5));
+    const bx = gx - 230 + (this.birdD - this.dist), by = 630 - (this.started && this.done !== "girl" ? hop * 30 : 0);
+    this.bird.el.style.transform = `translate(${bx * S}px, ${by * S}px)`;
+    this.bird.svg.style.transform = `rotate(${-hop * 6}deg)`;
+    this.bird.flap(this.done === "bird" ? Math.sin(t * 25) * 30 : hop * 8);
+
+    this.tg.style.left = clamp(this.dist / FINISH * 100, 0, 100) + "%";
+    this.tb.style.left = clamp(this.birdD / FINISH * 100, 0, 100) + "%";
+  },
+  exit(){ silence(); }
+});
+
+/* ---------- 3 · shake my body — no pretty sound ---------- */
+addPage({
+  build(p){
+    p.innerHTML = bgImg("bg_room")
+      + label(["Even if I shake my body about", "no pretty sound comes out,"])
+      + `<div class="hint">Grab her and shake · then swing the bell, faster rings higher</div>`;
+    this.girl = makeGirl(p, {l:40.5, t:34, w:19, cls:"grab"});
+    this.rings = [];
+    this.bell = makeBell(p, {l:74, t:28, w:11}, v => {
+      const n = now(); this.rings = this.rings.filter(x => n - x < 1.4); this.rings.push(n);
+      const semis = Math.min(14, (this.rings.length - 1) * 2);
+      SFX.bell(0, 2 ** (semis / 12), clamp(v / 120, .35, 1));
+    });
+    const g = this.girl;
+    g.el.addEventListener("pointerdown", e => { initAudio(); g.el.setPointerCapture(e.pointerId); this.drag = true; this.start = toLogical(e); this.start.ox = this.x; this.start.oy = this.y; });
+    g.el.addEventListener("pointermove", e => { if (!this.drag) return; const q = toLogical(e); this.tx = this.start.ox + q.x - this.start.x; this.ty = this.start.oy + q.y - this.start.y; });
+    const up = () => { this.drag = false; }; g.el.addEventListener("pointerup", up); g.el.addEventListener("pointercancel", up);
+  },
+  enter(){ Object.assign(this, {drag:false, x:0, y:0, vx:0, vy:0, tx:0, ty:0, rot:0, rotV:0, hair:0, hairV:0, lastClack:0, pvx:0}); },
+  update(dt, t){
+    const g = this.girl;
+    if (this.drag){ this.tx = clamp(this.tx, -500, 500); this.ty = clamp(this.ty, -250, 60); }
+    const tx = this.drag ? this.tx : 0, ty = this.drag ? this.ty : 0;
+    const k = this.drag ? 160 : 60, d = this.drag ? 18 : 7;
+    this.vx += ((tx - this.x) * k - this.vx * d) * dt; this.vy += ((ty - this.y) * k - this.vy * d) * dt;
+    this.x += this.vx * dt; this.y += this.vy * dt;
+    const speed = Math.hypot(this.vx, this.vy);
+    this.rotV += ((clamp(this.vx * .025, -28, 28) - this.rot) * 90 - this.rotV * 10) * dt; this.rot += this.rotV * dt;
+    this.hairV += ((-this.vx * .045 - this.hair) * 55 - this.hairV * 4) * dt; this.hair += this.hairV * dt;
+    const flail = Math.min(75, speed * .06);
+    g.arms(-65 + flail + Math.sin(t * 19) * flail * .25, -65 + flail + Math.cos(t * 17) * flail * .25);
+    g.legs(clamp(this.vx * .012, -18, 18));
+    g.hairTilt(clamp(this.hair, -40, 40));
+    g.mouthOpen(clamp(speed / 3000, 0, .6));
+    g.blink(t);
+    g.el.style.transformOrigin = "50% 60%";
+    g.el.style.transform = `translate(${this.x * S}px, ${this.y * S}px) rotate(${this.rot}deg)`;
+    setLoop("rustle", clamp(speed / 2600, 0, .4), 2200 + clamp(speed, 0, 3000) * .6);
+    if (Math.sign(this.vx) !== Math.sign(this.pvx) && Math.abs(this.pvx) > 500 && t - this.lastClack > .12){ SFX.clack(); this.lastClack = t;
+      if (Math.random() < .5){ const f = svgToLogical(g.svg, 150, 340); puff(this.el, f.x, f.y, ["#e9d9a8","#1f2f5c"], 3); } }
+    this.pvx = this.vx;
+    this.bell.step(dt);
+  },
+  exit(){ silence(); }
+});
+
+/* ---------- 4 · the bell doesn't know as many songs as I ---------- */
+addPage({
+  build(p){
+    const stars = Array.from({length:26}, (_, i) => { const x = (i * 263) % 1580 + 10, y = (i * 137) % 560 + 30, s = .5 + (i % 3) * .25;
+      return `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -12 L3 -3 L12 -3 L5 3 L8 12 L0 6 L-8 12 L-5 3 L-12 -3 L-3 -3 Z" fill="none" stroke="#f3cf4e" stroke-width="2" stroke-dasharray="3 2"/>`; }).join("");
+    p.innerHTML = bgImg("bg_night")
+      + label(["but still, the tinkling bell", "doesn't know as many songs as I."])
+      + `<div class="hint">Swing the bell · tap her to sing · or hum to her</div>`
+      + `<button class="pill mic" style="left:2.2%;bottom:3.5%">🎤 Hum to her</button>`;
+    this.bell = makeBell(p, {l:12, t:24, w:12}, v => SFX.bell(0, 1, clamp(v / 120, .3, 1)));   // always the very same note
+    this.girl = makeGirl(p, {l:53, t:34.8, w:20, cls:"tap"});
+    this.items = [];
+    this.girl.el.addEventListener("pointerdown", () => {
+      initAudio(); const ph = singPhrase();
+      this.sylls = ph.sylls; this.singUntil = now() + ph.dur;
+      ph.sylls.forEach((s, i) => setTimeout(() => this.spawn(), (s[0] - A.ctx.currentTime) * 1000 + 40));
+    });
+    const micBtn = p.querySelector(".mic");
+    if (window.self !== window.top){ micBtn.style.display = "none"; p.querySelector(".hint").textContent = "Swing the bell · tap her to sing"; }
+    micBtn.onclick = async () => {
+      initAudio();
+      if (this.mic){ this.stopMic(); return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+        const an = A.ctx.createAnalyser(); an.fftSize = 2048; A.ctx.createMediaStreamSource(stream).connect(an);
+        this.mic = {stream, an, buf:new Float32Array(2048), on:false, last:0, lastPitch:0, level:0};
+        micBtn.classList.add("live"); micBtn.textContent = "🎤 Listening… (tap to stop)";
+      } catch (err){ micBtn.textContent = "🎤 Mic not available"; }
+    };
+  },
+  stopMic(){ if (!this.mic) return; this.mic.stream.getTracks().forEach(t => t.stop()); this.mic = null;
+    const b = this.el.querySelector(".mic"); b.classList.remove("live"); b.textContent = "🎤 Hum to her"; },
+  enter(){ this.sylls = []; this.singUntil = 0; this.dance = 0; this.items.forEach(it => it.e.remove()); this.items = []; },
+  spawn(pitch){
+    let type = pitch ? ITEM_KEYS[Math.floor(Math.log2(pitch / 80) * 2.3) % ITEM_KEYS.length] : pick(ITEM_KEYS);
+    const inner = ITEMS[type]();
+    const e = makeItem(this.el, inner);
+    const c = svgToLogical(this.girl.svg, 150, 250), a = rnd(0, Math.PI * 2), r = rnd(.55, 1);
+    const x = c.x + Math.cos(a) * 250 * r - 35, y = c.y + Math.sin(a) * 230 * r - 35;
+    const it = {e, inner, x, y, vx:Math.cos(a) * rnd(60, 160), vy:Math.sin(a) * rnd(60, 160) - 80, r:rnd(-30, 30), vr:rnd(-90, 90), seed:Math.random()*10, born:now(), s:0};
+    this.items.push(it); collected.push(inner);
+    if (this.items.length > 45){ const old = this.items.shift(); old.e.remove(); }
+    puff(this.el, x + 35, y + 35, ["#fff6c8","#f6d0d6"], 3, .4, 120);
+  },
+  listen(t){
+    const m = this.mic; if (!m) return 0;
+    m.an.getFloatTimeDomainData(m.buf);
+    let rms = 0; for (let i = 0; i < m.buf.length; i++) rms += m.buf[i] * m.buf[i]; rms = Math.sqrt(rms / m.buf.length);
+    m.level += (rms - m.level) * .3;
+    if (rms < .02){ m.on = false; return m.level; }
+    const sr = A.ctx.sampleRate, N = 1024; let best = 0, bestLag = 0;
+    for (let lag = Math.floor(sr / 1000); lag < Math.floor(sr / 80); lag++){
+      let s = 0; for (let i = 0; i < N; i++) s += m.buf[i] * m.buf[i + lag];
+      if (s > best){ best = s; bestLag = lag; }
+    }
+    const pitch = bestLag ? sr / bestLag : 0;
+    const jump = m.lastPitch ? Math.abs(12 * Math.log2(pitch / m.lastPitch)) : 99;
+    if (!m.on || (t - m.last > .3 && jump > 1.5) || t - m.last > .7){ m.on = true; m.last = t; m.lastPitch = pitch; this.spawn(pitch); }
+    return m.level;
+  },
+  update(dt, t){
+    const g = this.girl;
+    const level = this.listen(t);
+    const singing = now() < this.singUntil || level > .02;
+    this.dance += ((singing ? 1 : 0) - this.dance) * Math.min(1, dt * 4);
+    const d = this.dance, beat = Math.sin(t * Math.PI * 2 * 1.4);
+    g.el.style.transformOrigin = "50% 100%";
+    g.el.style.transform = `translateY(${-Math.abs(beat) * 14 * d * S}px) rotate(${beat * 10 * d + Math.sin(t * 1.3) * 1.2}deg)`;
+    g.arms(-65 + 75 * d + beat * 22 * d, -65 + 75 * d - beat * 22 * d);
+    g.legs(beat * 8 * d);
+    g.hairTilt(-beat * 16 * d);
+    let mouth = 0;
+    if (A.ctx){ const ct = A.ctx.currentTime; for (const [s, e] of this.sylls) if (ct >= s && ct <= e) mouth = .25 + .35 * Math.sin((ct - s) / (e - s) * Math.PI); }
+    if (level > .02) mouth = clamp(level * 6, .15, .7);
+    g.mouthOpen(mouth);
+    g.blink(t);
+    this.bell.step(dt);
+    for (const it of this.items){
+      it.s = Math.min(1, it.s + dt * 4);
+      it.vy += -18 * dt; it.vx *= 1 - dt * .8; it.vy *= 1 - dt * .8;
+      it.x += (it.vx + Math.sin(t * .8 + it.seed) * 22) * dt;
+      it.y += (it.vy + Math.cos(t * .9 + it.seed) * 14) * dt;
+      if (it.x < 20 || it.x > W - 90) it.vx *= -1;
+      it.x = clamp(it.x, 20, W - 90); it.y = clamp(it.y, 150, 680);
+      it.r += it.vr * dt; it.vr *= 1 - dt * .5;
+      it.e.style.left = (it.x / W * 100) + "%"; it.e.style.top = (it.y / H * 100) + "%";
+      it.e.style.transform = `scale(${it.s * (1 + Math.sin(t * 3 + it.seed) * .06)}) rotate(${it.r + Math.sin(t * 1.4 + it.seed) * 10}deg)`;
+    }
+  },
+  exit(){ this.stopMic(); }
+});
+
+/* ---------- 5 · all different — sew a song together on the quilt ---------- */
+const STEP = 60 / 100 / 2;                 // eighth notes at 100 BPM
+const ROWS = ["bird", "girl", "bell"];
+const ICON = {bird:"assets/cut/bird_body.png", girl:"assets/cut/girl_d.png", bell:"assets/cut/bell.png"};
+const GIRL_NOTES = [7, 4, 7, 9, 7, 4, 2, 0];
+addPage({
+  build(p){
+    p.innerHTML = bgImg("bg_quilt")
+      + `<div class="label">Bird, bell, and I,<br><span class="l2" style="opacity:0">We're all different, and that's just fine.</span></div>`
+      + `<div class="hint">Sew a song on the quilt: tap the squares, each one sings its own part</div>`
+      + `<button class="pill play" style="left:2.2%;bottom:3.5%">▶ Play</button>`;
+    const grid = mk(`<div class="seq"></div>`); p.appendChild(grid);
+    ROWS.forEach((who, r) => { const h = mk(`<div class="rowhead"><img src="${ICON[who]}"></div>`); h.style.gridRow = r + 1; h.style.gridColumn = 1; grid.appendChild(h); });
+    this.cells = ROWS.map((who, r) => Array.from({length:8}, (_, c) => {
+      const e = mk(`<div class="cell"><img src="${ICON[who]}"></div>`);
+      e.style.gridRow = r + 1; e.style.gridColumn = c + 2;
+      e.addEventListener("pointerdown", () => {
+        initAudio(); const on = this.pat[who][c] = !this.pat[who][c];
+        e.classList.toggle("on", on); if (on){ this.sound(who, c, 0); if (!this.playing) this.setPlaying(true); }
+      });
+      grid.appendChild(e); return e;
+    }));
+    this.needle = mk(`<div class="needle"></div>`); grid.appendChild(this.needle);
+    this.playBtn = p.querySelector(".play");
+    this.playBtn.onclick = () => { initAudio(); this.setPlaying(!this.playing); };
+    this.girl = makeGirl(p, {l:43.5, t:52, w:13, cls:"tap"});
+    this.bird = makeBird(p, {l:25, t:73, w:9, cls:"tap"});
+    this.bell = makeBell(p, {l:86.5, t:50, w:7.5, cls:"tap"});
+    this.l2 = p.querySelector(".l2"); this.hintEl = p.querySelector(".hint");
+    this.girl.el.addEventListener("pointerdown", () => { initAudio(); this.sound("girl", Math.floor(Math.random() * 8), 0); this.pulse.girl = 1; });
+    this.bird.el.addEventListener("pointerdown", () => { initAudio(); this.sound("bird", 0, 0); this.pulse.bird = 1; });
+    this.bell.el.addEventListener("pointerdown", () => { initAudio(); this.sound("bell", 0, 0); this.bell.hit(50); });
+    this.items = [];
+  },
+  setPlaying(on){
+    this.playing = on; this.nextT = 0;
+    this.playBtn.textContent = on ? "❚❚ Stop" : "▶ Play";
+    this.needle.style.display = on ? "block" : "none";
+  },
+  sound(who, c, t){
+    if (who === "bird") SFX.chirp(t);
+    if (who === "girl") la(BASE * 2 ** (GIRL_NOTES[c] / 12), t, STEP * 1.5, .45);
+    if (who === "bell") SFX.bell(t, 1, .7);          // always the very same sound
+  },
+  enter(){
+    this.pat = {bird:Array(8).fill(false), girl:Array(8).fill(false), bell:[true,false,false,true,false,false,true,false]};
+    ROWS.forEach((who, r) => this.cells[r].forEach((e, c) => e.classList.toggle("on", this.pat[who][c])));
+    this.pulse = {girl:0, bird:0, bell:0}; this.events = []; this.nextT = 0; this.step = 0; this.together = 0; this.cheered = false;
+    this.setPlaying(false);
+    this.items.forEach(i => i.e.remove()); this.items = [];
+    const list = collected.length ? collected.slice(-14) : ["star","heart","bow","flower","note","sparkle","cherry","cloud"].map(k => ITEMS[k]());
+    list.forEach((inner, i) => {
+      const e = makeItem(this.el, inner); e.style.opacity = 0;
+      this.items.push({e, x:80 + (i * 211) % 1440, y:640 + ((i * 113) % 3) * 50, seed:Math.random() * 10});
+    });
+  },
+  update(dt, t){
+    if (A.ctx && this.playing){
+      const ct = A.ctx.currentTime;
+      if (this.nextT < ct){ this.nextT = ct + .06; this.step = 0; }
+      while (this.nextT < ct + .2){
+        const c = this.step, T = this.nextT;
+        ROWS.forEach(who => { if (this.pat[who][c]){ this.sound(who, c, T - ct); this.events.push([who, T, c]); } });
+        this.events.push(["step", T, c]);
+        this.nextT += STEP; this.step = (this.step + 1) % 8;
+      }
+      this.events = this.events.filter(([who, T, c]) => {
+        if (T > ct) return true;
+        if (who === "step"){ this.needle.style.left = `calc(${(1.1 + c + .5) / 9.1 * 100}% - .15cqw)`; }
+        else { this.pulse[who] = 1; const e = this.cells[ROWS.indexOf(who)][c]; e.classList.add("hit"); setTimeout(() => e.classList.remove("hit"), 120);
+               if (who === "bell") this.bell.vel += (Math.random() < .5 ? -1 : 1) * 45; }
+        return false;
+      });
+    }
+    for (const k in this.pulse) this.pulse[k] = Math.max(0, this.pulse[k] - dt * 4);
+    const all = ROWS.every(who => this.pat[who].some(Boolean));
+    this.together += ((all ? 1 : 0) - this.together) * Math.min(1, dt * 2);
+    this.l2.style.opacity = this.together.toFixed(2);
+    this.hintEl.textContent = all ? "All three are different, and together it just works" : "Sew a song on the quilt: tap the squares, each one sings its own part";
+    if (all && !this.cheered){ this.cheered = true; const c = svgToLogical(this.girl.svg, 150, 150); puff(this.el, c.x, c.y, ["#e77fa0","#f1c84b","#7fa7d9","#8cc79a","#fff"], 30, 1.8); }
+    if (!all) this.cheered = false;
+
+    const g = this.girl, pg = this.pulse.girl;
+    g.el.style.transformOrigin = "50% 100%";
+    g.el.style.transform = `translateY(${-pg * 14 * S}px) rotate(${Math.sin(t * Math.PI / (STEP * 4)) * 4 * this.together}deg)`;
+    g.arms(-65 + pg * 45 + this.together * 20); g.mouthOpen(pg * .6); g.hairTilt(Math.sin(t * Math.PI / (STEP * 4)) * 8 * this.together); g.blink(t);
+    const pb = this.pulse.bird;
+    this.bird.el.style.transform = `translateY(${-pb * 34 * S}px)`;
+    this.bird.flap(pb * 40);
+    this.bell.step(dt);
+    for (const it of this.items){
+      it.e.style.opacity = this.together.toFixed(2);
+      it.e.style.left = (it.x / W * 100) + "%";
+      it.e.style.top = ((it.y + Math.sin(t * 1.2 + it.seed) * 10) / H * 100) + "%";
+      it.e.style.transform = `rotate(${Math.sin(t * Math.PI / (STEP * 2) + it.seed) * 12}deg)`;
+    }
+  },
+  exit(){ this.setPlaying(false); }
+});
+
+/* ---------------- navigation ---------------- */
+let cur = -1;
+const dotsEl = document.getElementById("dots");
+pages.forEach((_, i) => { const d = mk(`<div class="dot"></div>`); d.onclick = () => go(i); dotsEl.appendChild(d); });
+function go(i){
+  i = clamp(i, 0, pages.length - 1); if (i === cur) return;
+  if (cur >= 0){ pages[cur].el.classList.remove("on"); pages[cur].exit?.(); }
+  cur = i; pages[cur].enter?.(); pages[cur].el.classList.add("on");
+  [...dotsEl.children].forEach((d, j) => d.classList.toggle("on", j === cur));
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === pages.length - 1;
+}
+document.getElementById("prev").onclick = () => go(cur - 1);
+document.getElementById("next").onclick = () => go(cur + 1);
+addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") go(cur + 1);
+  else if (e.key === "ArrowLeft") go(cur - 1);
+  else if (!e.repeat) pages[cur].key?.(e, true);
+});
+addEventListener("keyup", e => pages[cur].key?.(e, false));
+addEventListener("pointerdown", () => initAudio(), {capture:true});
+
+let last = performance.now();
+function loop(ms){
+  const dt = Math.min(.05, (ms - last) / 1000); last = ms;
+  S = book.clientWidth / W;
+  pages[cur].update?.(dt, ms / 1000);
+  stepBits(dt);
+  requestAnimationFrame(loop);
+}
+go(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
